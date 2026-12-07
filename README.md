@@ -1,9 +1,9 @@
 # Ka0s WoW Tools
 
-![Version](https://img.shields.io/badge/Version-1.1.0-blue)
+![Version](https://img.shields.io/badge/Version-1.1.1-blue)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-yellow)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows_%7C_macOS_%7C_Linux-purple)
-![Tests](https://img.shields.io/badge/Tests-2457_passing%2C_10_skipped-green)
+![Tests](https://img.shields.io/badge/Tests-2467_passing%2C_10_skipped-green)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 
 Ka0s WoW Tools is a small set of World of Warcraft helpers that run ***outside*** the game and tidy up the files WoW
@@ -364,6 +364,7 @@ If you use WSL (Linux inside Windows), the same folder works from both sides. Ru
 | A tool says "⚠ 4 scan warnings". What do I do? | Click it, or press `!`: the warnings view lists each place the scan couldn't read (a folder or file it had no permission for, say), by game version, with what went wrong. The tool carried on without them. You don't need to open the logs. |
 | How do I keep an addon out of a tool's reach? | In the WTF Cleaner or the Ace3 Profile Manager, highlight the addon in the review's tree and press `b`: it goes on that tool's blacklist (for that game version) and is never cleaned or changed. Press `b` on it again to take it off. Each tool keeps its own list. |
 | Can I work on all my game versions at once? | Yes. Pick **All flavors** at the top of the list, in any tool. |
+| Does it work with WoW Forever? | Yes. Forever has no realms and gives characters a surname, so the tools list your characters under the number the game files them under, such as **Realm 91**, by their full name, such as **Bursar Dinwiddie**. |
 | Where are my settings, backups and logs? | Settings are in the app's `config` folder and logs in its `logs` folder. Undo journals are in your WoW folder, under `wow-tools`, and so are backups, unless you set a backup folder in that tool's settings: then they're under that folder. See [Your settings](#your-settings) and the guides. |
 | How do I update? | The app tells you on its bottom bar when a new version is out; press `u`. See [Updates](#updates). |
 | How do I uninstall it? | Delete the app's folder. If you also want the backups and undo journals gone, delete the `wow-tools` folder inside your WoW folder (and, if you set one, each tool's folder under the backup folder you set in its settings). Nothing else is installed anywhere. |
