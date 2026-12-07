@@ -93,7 +93,7 @@ class SourceScreen(FilterBox, ButtonActions, TwoPaneFocus, Screen["tuple[Flavor,
         for flavor in self.flavors:
             parent = tree.root.add(Text(flavor.display_name, style=ACCENT), data=("flavor", flavor.folder),
                                    expand=True) if many else tree.root
-            populate_characters(parent, flavor, key=lambda c: str(c.path), label=lambda c: c.name,
+            populate_characters(parent, flavor, key=lambda c: str(c.path), label=lambda c: c.display_name,
                                 shown=self._shown(flavor))
             self.choices += [(flavor, n.data.character) for n in _walk(parent)
                              if isinstance(n.data, CharacterNode) and n.data.kind == "character"]

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 
-from wowtools.core.install import ACCOUNT_WIDE, Flavor, flavor_name
+from wowtools.core.install import ACCOUNT_WIDE, Flavor, character_label, flavor_name
 from wowtools.core.journal import friendly_stamp
 from wowtools.core.text import human_size, plural
 from wowtools.tools.wtf_cleaner.rules import DAY
@@ -107,7 +107,7 @@ def _owner(path, flavor: Flavor) -> tuple[str, str]:
         return "", ""
     account = parts[0] if parts else ""
     if len(parts) >= 5:  # <account>/<realm>/<character>/SavedVariables/<file>
-        return account, f"{parts[1]}/{parts[2]}"
+        return account, character_label(parts[1], parts[2])
     return account, ACCOUNT_WIDE
 
 
@@ -147,7 +147,7 @@ def undo_row(outcome) -> tuple[str, ...]:
         status = f"{status}: {outcome.detail}"
     parts = outcome.rel.split("/")  # WTF/Account/<account>/[<realm>/<character>/]SavedVariables/<file>
     account = parts[2] if len(parts) > 3 and parts[1] == "Account" else ""
-    character = f"{parts[3]}/{parts[4]}" if account and len(parts) >= 7 else (ACCOUNT_WIDE if account else "")
+    character = character_label(parts[3], parts[4]) if account and len(parts) >= 7 else (ACCOUNT_WIDE if account else "")
     name = parts[-1]
     return (status, flavor_name(outcome.flavor), account, character, addon_name_for(name) or "", name,
             human_size(max(0, outcome.size)), UNDO_SOURCES.get(outcome.source, outcome.source))

@@ -44,7 +44,9 @@ def verify_edit(edit: FileEdit, old: bytes) -> list[str]:
     problems = check_assignments(old, old_chunk, edit.data, new_chunk, edit.expected, on_planned=sections)
     if problems[:1] == [NOT_THE_SAME]:
         return problems
-    dbs = {db.sv_name: db for db in find_dbs(new_chunk, edit.data)[0]}
+    # Only the planned databases are checked, and their profileKeys must match the plan exactly, so the shape test
+    # can admit regional-names keys (WoW Forever's "Name Surname") without knowing the flavor.
+    dbs = {db.sv_name: db for db in find_dbs(new_chunk, edit.data, regional_names=True)[0]}
     for name, expected in edit.expected.items():
         db = dbs.get(name)
         if db is None:

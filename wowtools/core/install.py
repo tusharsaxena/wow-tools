@@ -58,11 +58,42 @@ def _subdirs(path: Path, on_error: ErrorHandler | None = None) -> list[Path]:
     return sorted(children, key=lambda p: p.name.casefold())
 
 
-def is_character_name(name: str) -> bool:
-    """Whether a folder under a realm can be a character: WoW names are letters only (accented ones included), so
-    `Testwarrka - Copy` or `Bob2` is a copy or a backup, never a character (X3). Only the tools that write client
-    files use it; Account.characters() lists every folder."""
+def is_region_folder(name: str) -> bool:
+    """Whether a folder under an account is a region folder rather than a realm: a flavor with regional unique names
+    (WoW Forever) has no realms, and files its characters under a number (Account/<A>/91/Bursar-Dinwiddie). A realm
+    name always has letters."""
+    return name.isascii() and name.isdigit()
+
+
+def _is_letters(name: str) -> bool:
     return bool(name) and all(ch.isalpha() for ch in name)
+
+
+def is_character_name(name: str, realm: str = "") -> bool:
+    """Whether a folder under `realm` can be a character: WoW names are letters only (accented ones included), so
+    `Testwarrka - Copy` or `Bob2` is a copy or a backup, never a character (X3). Under a region folder
+    (is_region_folder) a character may carry a surname, as Name-Surname. Only the tools that write client files use
+    it; Account.characters() lists every folder."""
+    if is_region_folder(realm):
+        return 1 <= len(name.split("-")) <= 2 and all(_is_letters(part) for part in name.split("-"))
+    return _is_letters(name)
+
+
+def realm_display(realm: str) -> str:
+    """A realm folder as the user reads it: a region folder (is_region_folder) is "Realm 91", a realm its name."""
+    return f"Realm {realm}" if is_region_folder(realm) else realm
+
+
+def character_display(realm: str, name: str) -> str:
+    """A character folder as the user reads it: under a region folder Name-Surname is "Name Surname" (as the game
+    shows it), otherwise the folder name."""
+    return name.replace("-", " ") if is_region_folder(realm) else name
+
+
+def character_label(realm: str, name: str) -> str:
+    """The "Realm/Name" label of a character folder, for display: Frostmourne/Aell\u00e2, Realm 91/Bursar Dinwiddie.
+    Character.label; also for tools that know a character only by its path (WTF Cleaner reports)."""
+    return f"{realm_display(realm)}/{character_display(realm, name)}"
 
 
 @dataclass(frozen=True)
@@ -81,8 +112,17 @@ class Character:
         return self.path / "AddOns.txt"
 
     @property
+    def realm_display(self) -> str:
+        return realm_display(self.realm)
+
+    @property
+    def display_name(self) -> str:
+        """The name as shown (Bursar Dinwiddie for the folder Bursar-Dinwiddie); `name` stays the folder name."""
+        return character_display(self.realm, self.name)
+
+    @property
     def label(self) -> str:
-        return f"{self.realm}/{self.name}"
+        return character_label(self.realm, self.name)
 
 
 @dataclass(frozen=True)
@@ -105,7 +145,7 @@ class Account:
 
     def real_characters(self, on_error: ErrorHandler | None = None) -> list[Character]:
         """characters() without the folders that can't be a character (is_character_name), in the same order."""
-        return [c for c in self.characters(on_error) if is_character_name(c.name)]
+        return [c for c in self.characters(on_error) if is_character_name(c.name, c.realm)]
 
 
 @dataclass(frozen=True)
@@ -134,7 +174,10 @@ class Flavor:
         return self.wtf_dir / "Account"
 
     def accounts(self, on_error: ErrorHandler | None = None) -> list[Account]:
-        return [Account(p.name, p) for p in _subdirs(self.account_dir, on_error)]
+        """The account folders under WTF/Account. The client's account-agnostic WTF/Account/SavedVariables folder
+        (Blizzard_* files only) sits beside them and is not an account."""
+        return [Account(p.name, p) for p in _subdirs(self.account_dir, on_error)
+                if p.name.casefold() != "savedvariables"]
 
 
 class WowInstall:

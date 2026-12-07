@@ -3,6 +3,8 @@ LibDualSpec spec profiles (spec §2, §5.2). UI-free.
 
 A database is recognised by its shape: `profileKeys` maps "Name - Realm" strings to profile-name strings, and
 `profiles` (when present) maps names to tables. Look-alikes (GUID-keyed tables, arrays) are rejected with a note.
+In a flavor with regional unique names (WoW Forever) AceDB keys a character by "Name Surname" or "Name", with no
+realm (is_char_key).
 """
 from __future__ import annotations
 
@@ -42,6 +44,21 @@ def has_profile_keys(data: bytes) -> bool:
 def split_char_key(key: str) -> tuple[str, str] | None:
     name, sep, realm = key.partition(CHAR_SEPARATOR)
     return (name, realm) if sep and name and realm else None
+
+
+def regional_char_key(folder: str) -> str:
+    """The AceDB key of a character in a regional-names flavor, from its folder: Bursar-Dinwiddie -> Bursar
+    Dinwiddie (AceDB joins name and surname with a space)."""
+    return folder.replace("-", " ")
+
+
+def is_char_key(key: str, *, regional_names: bool = False) -> bool:
+    """Whether a profileKeys key names a character: "Name - Realm" always; in a regional-names flavor also "Name"
+    or "Name Surname" (letters only)."""
+    if split_char_key(key) is not None:
+        return True
+    parts = key.split(" ")
+    return regional_names and 1 <= len(parts) <= 2 and all(p and p.isalpha() for p in parts)
 
 
 @dataclass
@@ -152,7 +169,9 @@ def lds_chars(db_table: Table) -> dict[str, LdsChar]:
     return found
 
 
-def find_dbs(chunk: Chunk, data: bytes) -> tuple[list[AceDb], list[str]]:
+def find_dbs(chunk: Chunk, data: bytes, *, regional_names: bool = False) -> tuple[list[AceDb], list[str]]:
+    """The AceDB databases in `chunk`, and a note per look-alike. `regional_names`: the file belongs to a flavor
+    with regional unique names, so bare "Name Surname" keys are characters too (is_char_key)."""
     dbs: list[AceDb] = []
     notes: list[str] = []
     for assignment in chunk.assignments:
@@ -164,7 +183,7 @@ def find_dbs(chunk: Chunk, data: bytes) -> tuple[list[AceDb], list[str]]:
             continue
         name = assignment.name
         key_fields = _string_map(keys.value) if isinstance(keys.value, Table) else None
-        if key_fields is None or any(split_char_key(k) is None for k in key_fields):
+        if key_fields is None or not all(is_char_key(k, regional_names=regional_names) for k in key_fields):
             notes.append(f"{name}: profileKeys is not an AceDB character map; left alone")
             continue
         profiles_field = table.get("profiles")

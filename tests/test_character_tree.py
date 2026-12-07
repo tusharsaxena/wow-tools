@@ -55,7 +55,7 @@ class CharacterReview(ReviewBase, Screen[str]):
 
     def on_mount(self) -> None:
         tree = self.query_one("#chars", Tree)
-        self.added = populate_characters(tree.root, self.flavor, key=char_key, label=lambda c: c.name,
+        self.added = populate_characters(tree.root, self.flavor, key=char_key, label=lambda c: c.display_name,
                                          mark=self.mark, **self.populate)
         tree.root.expand()
         tree.focus()
@@ -173,6 +173,20 @@ class CharacterTreeTest(TuiTestCase):
             self.assertEqual(node_keys(self.find(tree, "MAIN")),
                              ("MAIN/Realm1/Aellâ", "MAIN/Realm1/Bob", "MAIN/Realm2/Trâxex"))
             self.assertEqual(node_keys(tree.root.children[1].children[0]), ())  # the "no characters" line
+        await self.run_screen(test)
+
+    async def test_forever_region_shows_as_realm_and_surnames_with_a_space(self):
+        # WoW Forever: Account/<A>/91/Bursar-Dinwiddie shows as "Realm 91" › "Bursar Dinwiddie"; the tick key and the
+        # node's realm stay the folder names.
+        (self.root / "_forever_" / "WTF" / "Account" / "MAIN" / "91" / "Bursar-Dinwiddie").mkdir(parents=True)
+        self.flavor = WowInstall(self.root).flavor("forever")
+
+        async def test(review, tree, pilot):
+            self.assertEqual(labels(tree.root), [("✘ MAIN", [("✘ Realm 91", ["✘ Bursar Dinwiddie"])])])
+            node = self.find(tree, "MAIN", "Realm 91", "Bursar Dinwiddie")
+            self.assertEqual((node.data.realm, node.data.character.name), ("91", "Bursar-Dinwiddie"))
+            self.assertEqual(review.added, ["MAIN/91/Bursar-Dinwiddie"])
+            self.assertEqual(character_filter_texts(node.data.character), ("MAIN", "Realm 91", "Bursar Dinwiddie"))
         await self.run_screen(test)
 
     async def test_ticking_realm_ticks_its_characters(self):

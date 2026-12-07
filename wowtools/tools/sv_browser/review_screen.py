@@ -27,7 +27,7 @@ from textual.widgets.tree import TreeNode
 
 from wowtools.core.config import Config
 from wowtools.core.events import log_event, log_exception
-from wowtools.core.install import Flavor
+from wowtools.core.install import Flavor, realm_display
 from wowtools.core.process import wow_check_for
 from wowtools.core.sv_apply import Marker
 from wowtools.core.svfiles import SvFile
@@ -877,10 +877,10 @@ class SvReviewScreen(WarningsHost, SvEditActions, TreeFilter, SvRecoveryActions,
         if kind == "account":
             return data[2].name
         if kind == "realm":
-            return data[3]
+            return realm_display(data[3])
         if kind == "owner":
             owner = data[3]
-            return owner.label if owner.character is None else owner.character.name
+            return owner.label if owner.character is None else owner.character.display_name
         if kind == "file":
             return data[1].path.name
         if kind == "node" and data[2].kind not in (MORE, ERROR):

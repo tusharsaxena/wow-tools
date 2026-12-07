@@ -13,7 +13,9 @@ from wowtools.core.install import (
     Flavor,
     WowInstall,
     detect_installs,
+    character_label,
     is_character_name,
+    is_region_folder,
     validate_output_dir,
 )
 
@@ -127,6 +129,51 @@ class RealCharactersTest(unittest.TestCase):
             chars = self.account.real_characters(on_error=lambda p, e: errors.append((p, type(e))))
         self.assertEqual([c.name for c in chars], ["Tr\u00e2xex"])
         self.assertEqual(errors, [(realm1, PermissionError)])
+
+
+class ForeverLayoutTest(unittest.TestCase):
+    """WoW Forever runs with regional unique names: no realms, and a character may carry a surname. Its WTF puts
+    characters under a numeric region folder as Name-Surname (Account/<A>/91/Bursar-Dinwiddie), and an
+    account-agnostic WTF/Account/SavedVariables folder sits beside the accounts (Retail has one too)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.flavor = Flavor("_forever_", Path(tmp.name) / "_forever_")
+        acct = self.flavor.account_dir / "ACCT1"
+        for name in ("Bursar-Dinwiddie", "Kilava-Stormfang", "Solo", "Bursar-Dinwiddie - Copy", "Bob-Old-2"):
+            (acct / "91" / name).mkdir(parents=True)
+        (acct / "SavedVariables").mkdir()
+        (self.flavor.account_dir / "SavedVariables").mkdir()
+
+    def test_region_folder(self):
+        self.assertTrue(is_region_folder("91"))
+        for name in ("Frostmourne", "Arugal (AU)", "", "9a", "\u00b2"):
+            self.assertFalse(is_region_folder(name), name)
+
+    def test_surname_names_only_under_a_region_folder(self):
+        for name in ("Bursar-Dinwiddie", "Kilava-Stormfang", "Solo", "Tr\u00e2xex-\u00c6sir"):
+            self.assertTrue(is_character_name(name, "91"), name)
+        for name in ("Bursar-Dinwiddie - Copy", "Bob-Old-2", "Bob-Old-Two", "-Bob", "Bob-", "Bob--Old", "Bob 2"):
+            self.assertFalse(is_character_name(name, "91"), name)
+        self.assertFalse(is_character_name("Bursar-Dinwiddie", "Frostmourne"))
+        self.assertFalse(is_character_name("Bursar-Dinwiddie"))
+
+    def test_real_characters(self):
+        account = self.flavor.accounts()[0]
+        self.assertEqual([c.label for c in account.real_characters()],
+                         ["Realm 91/Bursar Dinwiddie", "Realm 91/Kilava Stormfang", "Realm 91/Solo"])
+
+    def test_display_names(self):
+        bursar = self.flavor.accounts()[0].real_characters()[0]
+        self.assertEqual((bursar.realm, bursar.name), ("91", "Bursar-Dinwiddie"))
+        self.assertEqual((bursar.realm_display, bursar.display_name, bursar.label),
+                         ("Realm 91", "Bursar Dinwiddie", "Realm 91/Bursar Dinwiddie"))
+        self.assertEqual(character_label("Frostmourne", "Aell\u00e2"), "Frostmourne/Aell\u00e2")
+        self.assertEqual(character_label("Khaz Modan", "Bob-Copy"), "Khaz Modan/Bob-Copy")
+
+    def test_wtf_account_saved_variables_is_not_an_account(self):
+        self.assertEqual([a.name for a in self.flavor.accounts()], ["ACCT1"])
 
 
 class ValidateOutputDirTest(unittest.TestCase):

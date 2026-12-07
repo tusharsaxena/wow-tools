@@ -18,7 +18,7 @@ from typing import NamedTuple
 from rich.text import Text
 from textual.widgets.tree import TreeNode
 
-from wowtools.core.install import Account, Character, ErrorHandler, Flavor
+from wowtools.core.install import Account, Character, ErrorHandler, Flavor, realm_display
 
 __all__ = ["NO_CHARACTERS", "CharacterNode", "character_filter_texts", "character_label", "node_keys",
            "populate_characters"]
@@ -51,8 +51,9 @@ def node_keys(node: TreeNode | None) -> tuple[str, ...]:
 
 
 def character_filter_texts(character: Character) -> tuple[str, str, str]:
-    """What a character's tick key is matched on by a TreeFilter: its account, its realm, its name."""
-    return character.account, character.realm, character.name
+    """What a character's tick key is matched on by a TreeFilter: its account, its realm, its name (as shown:
+    "Realm 91", "Bursar Dinwiddie" for a WoW Forever character)."""
+    return character.account, character.realm_display, character.display_name
 
 
 def character_label(data: CharacterNode, mark: Mark | None = None) -> Text:
@@ -96,7 +97,9 @@ def populate_characters(parent: TreeNode, flavor: Flavor, *, key: Callable[[Char
         node = parent.add(Text(account.name), data=CharacterNode("account", account.name, (), account), expand=True)
         account_keys = tuple(account_extra(account, node) or ()) if account_extra is not None else ()
         for realm, group in realms.items():
-            realm_node = node.add(Text(realm), data=CharacterNode("realm", realm, (), account, realm), expand=True)
+            shown_realm = realm_display(realm)
+            realm_node = node.add(Text(shown_realm), data=CharacterNode("realm", shown_realm, (), account, realm),
+                                  expand=True)
             realm_keys: tuple[str, ...] = ()
             for character, reason in group:
                 realm_keys += _add_character(realm_node, character, reason, key=key, label=label,
