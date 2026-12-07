@@ -479,7 +479,7 @@ class CopierReviewScreen(WarningsHost, TreeFilter, SvRecoveryActions, RunActions
             source_flavor = flavor.path == self.source_flavor.path
             parent = tree.root.add(Text(flavor.display_name), data=["flavor", flavor.folder, ()],
                                    expand=True) if many else tree.root
-            keys = populate_characters(parent, flavor, key=target_key, label=lambda c: c.name,
+            keys = populate_characters(parent, flavor, key=target_key, label=lambda c: c.display_name,
                                        disabled=self._disabled(flavor),
                                        character_extra=self._add_pairs if source_flavor and self.scanned else None,
                                        shown=self._shown(flavor), mark=self.mark)

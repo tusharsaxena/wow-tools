@@ -4,6 +4,16 @@ Every change to Ka0s WoW Tools that you'd notice, newest first. The format follo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **WoW Forever** characters now show up in every tool. Forever has no realms and files each character as
+  `Name-Surname` under a numbered folder, so the Config Copier, Macro Editor and Config Editor missed them, and the
+  Ace3 Profile Manager missed most addons, whose profiles Forever keys by `Name Surname`. They show as
+  `Realm 91` › `Bursar Dinwiddie`.
+- The `WTF/Account/SavedVariables` folder the game keeps beside your accounts no longer shows up as an account.
+
 ## [1.1.0] - 2026-11-07
 
 ### Added

@@ -13,10 +13,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from wowtools.core.events import log_event
-from wowtools.core.install import Account, Character, Flavor
+from wowtools.core.install import Account, Character, Flavor, is_region_folder
 from wowtools.core.luasv import LuaParseError, parse
 from wowtools.core.svfiles import SvFile, SvScanWarning, is_addon_sv_file, sha256_of, walk_sv_files
-from wowtools.tools.ace3_profile_manager.model import AceDb, ace_descend, find_dbs, has_profile_keys
+from wowtools.tools.ace3_profile_manager.model import (AceDb, ace_descend, find_dbs, has_profile_keys,
+                                                       regional_char_key)
 
 ScanProgress = Callable[[int, int, str], None]
 
@@ -33,6 +34,7 @@ class AccountScan:
     account: str
     characters: dict[str, str] = field(default_factory=dict)
     files: list[AddonFile] = field(default_factory=list)
+    regional_names: bool = False  # characters sit under a region folder: AceDB keys them "Name Surname"
 
     def is_leftover(self, char_key: str) -> bool:
         return char_key.casefold() not in self.characters
@@ -76,7 +78,11 @@ def scan_flavor(flavor: Flavor, *, account: str | None = None, progress: ScanPro
         scan = scans[acct.name] = AccountScan(flavor, acct.name)
         result.accounts.append(scan)
         for char in characters:
-            key = f"{char.name} - {char.realm}"
+            if is_region_folder(char.realm):
+                scan.regional_names = True
+                key = regional_char_key(char.name)
+            else:
+                key = f"{char.name} - {char.realm}"
             scan.characters[key.casefold()] = key
 
     def on_link(sv_dir: Path) -> None:
@@ -117,7 +123,7 @@ def _read_one(result: FlavorScan, scan: AccountScan, owner: Character | None, pa
         result.warnings.append(SvScanWarning(path, f"{path.name} is not readable Lua ({exc}); it is left alone"))
         log_event("ace.parse_failed", path=str(path), offset=exc.offset, error=str(exc))
         return
-    dbs, notes = find_dbs(chunk, data)
+    dbs, notes = find_dbs(chunk, data, regional_names=scan.regional_names)
     for note in notes:
         log_event("ace.lookalike", path=str(path), note=note)
     if dbs:

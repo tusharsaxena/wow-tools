@@ -474,7 +474,7 @@ class ConfigReviewScreen(WarningsHost, ConfigEditActions, TreeFilter, SvRecovery
             return flavor, CONFIG_WTF
         if target.character is None:
             return flavor, target.account.name, ACCOUNT_CONFIG
-        return flavor, target.account.name, target.character.realm, target.character.name
+        return flavor, target.account.name, target.character.realm_display, target.character.display_name
 
     def row_matches(self, row: Row) -> bool:
         texts = [row.name] if row.info is None else [row.name, row.info.help, row.info.description]
@@ -604,7 +604,7 @@ class ConfigReviewScreen(WarningsHost, ConfigEditActions, TreeFilter, SvRecovery
         return ("  " + "  ".join(notes)) if notes else ""
 
     def _character_label(self, character: Character) -> str:
-        return character.name + self._file_note(self.character_target(character))
+        return character.display_name + self._file_note(self.character_target(character))
 
     def _disabled(self, character: Character) -> str | None:
         target = self.character_target(character)
@@ -904,7 +904,7 @@ class ConfigReviewScreen(WarningsHost, ConfigEditActions, TreeFilter, SvRecovery
             elif isinstance(data, FileNode):
                 names.append(file_label(data.target))
             elif isinstance(data, CharacterNode):
-                names.append(data.character.name if data.character is not None else data.text)
+                names.append(data.character.display_name if data.character is not None else data.text)
             else:
                 names.append(flavor_name(data[1]))
             node = node.parent

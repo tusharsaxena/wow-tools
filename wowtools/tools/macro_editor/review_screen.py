@@ -437,7 +437,7 @@ class MacroReviewScreen(WarningsHost, MacroEditActions, TreeFilter, SvRecoveryAc
         Account macros)."""
         if mset.character is None:
             return mset.flavor.display_name, mset.account.name, ACCOUNT_MACROS
-        return mset.flavor.display_name, mset.account.name, mset.character.realm, mset.character.name
+        return mset.flavor.display_name, mset.account.name, mset.character.realm_display, mset.character.display_name
 
     def macro_texts(self, macro: Macro) -> tuple[str, ...]:
         """A macro's own texts for the search: its name and/or its body (the left pane's boxes)."""
@@ -532,7 +532,7 @@ class MacroReviewScreen(WarningsHost, MacroEditActions, TreeFilter, SvRecoveryAc
         if not self.narrowing:
             return None
         return lambda c: self._set_shown(self.sets.get(c.path / MACRO_FILE)) or \
-            self.text_filter.path_matches((flavor.display_name, c.account, c.realm, c.name))
+            self.text_filter.path_matches((flavor.display_name, c.account, c.realm_display, c.display_name))
 
     def _rebuild(self) -> None:
         tree = self.query_one("#macros", Tree)
@@ -547,7 +547,7 @@ class MacroReviewScreen(WarningsHost, MacroEditActions, TreeFilter, SvRecoveryAc
             parent = tree.root.add(Text(flavor.display_name), data=["flavor", flavor.folder, ()],
                                    expand=True) if many else tree.root
             scanned = self.scanned
-            keys = populate_characters(parent, flavor, key=self._character_key, label=lambda c: c.name,
+            keys = populate_characters(parent, flavor, key=self._character_key, label=lambda c: c.display_name,
                                        disabled=self._disabled,
                                        account_extra=self._account_extra if scanned else None,
                                        character_extra=self._character_extra if scanned else None,
@@ -800,7 +800,7 @@ class MacroReviewScreen(WarningsHost, MacroEditActions, TreeFilter, SvRecoveryAc
             elif isinstance(data, SetNode):
                 names.append(ACCOUNT_MACROS)
             elif isinstance(data, CharacterNode):
-                names.append(data.character.name if data.character is not None else data.text)
+                names.append(data.character.display_name if data.character is not None else data.text)
             else:
                 names.append(flavor_name(data[1]))
             node = node.parent

@@ -61,7 +61,8 @@ strings; new text uses the file's own line ending (`newline_of`). A parse error 
 Code: `model.py`. `has_profile_keys(data)` pre-filters (no `profileKeys` bytes: never parsed).
 `ace_descend` descends only into the database table, `profileKeys`, the keys of `profiles`, each namespace's
 `profiles` keys and LibDualSpec's `char` tables. `find_dbs(chunk, data)` keeps a top-level table as an `AceDb` when
-`profileKeys` maps `"Name - Realm"` strings to strings and `profiles` (if present) maps strings to tables; any
+`profileKeys` maps `"Name - Realm"` strings to strings and `profiles` (if present) maps strings to tables
+(`is_char_key`; with `regional_names=True`, for WoW Forever, bare `"Name Surname"` or `"Name"` keys count too); any
 other look-alike is a note (`ace.lookalike`) and left alone. `AceDb` holds the mapping, `ProfileEntry` per
 profile (field, empty, size), `NamespaceProfiles` per module and `LdsChar` per character.
 
@@ -71,7 +72,9 @@ Code: `scanner.py`. Per flavor and account (`account=` narrows it): the account'
 `SavedVariables/*.lua` (`core.svfiles.walk_sv_files` with `is_addon_sv_file`: regular files directly in the folder,
 exactly `.lua`, not `Blizzard_*`, no link), skipping a SavedVariables folder under a link (a scan warning). Each file is read once; `SvFile` (`core/svfiles.py`) keeps
 path, flavor, account, owner character, size, mtime and SHA-256 (not the bytes). Characters come from the
-`<Realm>/<Name>` folders; `AccountScan.is_leftover` compares `"Name - Realm"` ignoring case. Unreadable and
+`<Realm>/<Name>` folders, keyed `"Name - Realm"`; under a numeric region folder (WoW Forever's
+`<91>/<Name-Surname>`) a character is keyed `"Name Surname"` (`regional_char_key`) and the account's files are read
+with `regional_names=True`. `AccountScan.is_leftover` compares the key ignoring case. Unreadable and
 unparsable files become `SvScanWarning`s (`core/svfiles.py`, shared with the Saved Variables Browser's scanner).
 
 ### Staging

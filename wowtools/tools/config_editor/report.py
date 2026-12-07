@@ -89,7 +89,7 @@ def file_label(target: ConfigTarget) -> str:
         return CONFIG_WTF
     if target.level == "account":
         return ACCOUNT_CONFIG
-    return target.character.name if target.character is not None else target.label
+    return target.character.display_name if target.character is not None else target.label
 
 
 def target_text(target: ConfigTarget) -> str:

@@ -64,7 +64,7 @@ def scope_text(mset: MacroSet) -> str:
     """The edit screen's scope line (ME8): whose macro this is."""
     if mset.character is None:
         return f"Account macro: every character of {mset.account.name} has it."
-    return f"Character macro: only {mset.character.name} ({mset.character.realm}) has it."
+    return f"Character macro: only {mset.character.display_name} ({mset.character.realm_display}) has it."
 
 
 def paste_warnings(picked: Sequence[tuple[MacroSet, Macro]], targets: Sequence[MacroSet]) -> list[str]:

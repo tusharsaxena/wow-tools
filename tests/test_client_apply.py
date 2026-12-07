@@ -441,3 +441,18 @@ class ClientApplyTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ForeverClientPathTest(unittest.TestCase):
+    """client_rel_ok admits a Forever character folder (Name-Surname under a numeric region folder) and still
+    refuses a copy beside it."""
+
+    def test_forever_character_paths(self):
+        from wowtools.core.client_apply import client_rel_ok
+        names = ("macros-cache.txt",)
+        self.assertTrue(client_rel_ok(("WTF", "Account", "A", "91", "Bursar-Dinwiddie", "macros-cache.txt"), names))
+        self.assertTrue(client_rel_ok(("WTF", "Account", "A", "91", "Solo", "macros-cache.txt"), names))
+        self.assertFalse(client_rel_ok(("WTF", "Account", "A", "91", "Bursar-Dinwiddie - Copy", "macros-cache.txt"),
+                                       names))
+        self.assertFalse(client_rel_ok(("WTF", "Account", "A", "Frostmourne", "Bursar-Dinwiddie", "macros-cache.txt"),
+                                       names))

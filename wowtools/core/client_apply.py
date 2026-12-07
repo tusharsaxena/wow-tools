@@ -54,7 +54,7 @@ class ClientChange:
 
 def client_rel_ok(parts: Sequence[str], names: Iterable[str]) -> bool:
     """Whether a flavor-relative path (its parts) is one the tool may touch: a name in `names`, either
-    WTF/Account/<A>/<name> or WTF/Account/<A>/<Realm>/<Char>/<name> with a real character name (and no
+    WTF/Account/<A>/<name> or WTF/Account/<A>/<Realm>/<Char>/<name> with a real character name for its realm (and no
     SavedVariables folder in between), or WTF/Config.wtf when Config.wtf is one of the names."""
     parts = tuple(parts)
     if not parts or parts[-1] not in set(names) or any(p in ("", ".", "..") for p in parts):
@@ -63,7 +63,7 @@ def client_rel_ok(parts: Sequence[str], names: Iterable[str]) -> bool:
         return parts == ("WTF", CONFIG_WTF)
     if len(parts) not in (4, 6) or parts[:2] != ("WTF", "Account") or _SAVED_VARIABLES in parts[2:-1]:
         return False
-    return len(parts) == 4 or is_character_name(parts[4])
+    return len(parts) == 4 or is_character_name(parts[4], parts[3])
 
 
 class ClientFileGuard:

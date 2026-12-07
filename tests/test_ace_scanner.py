@@ -93,3 +93,50 @@ class ScannerTest(unittest.TestCase):
         scan = scanner.scan_flavor(self.retail)
         self.assertNotIn("X", {f.file.addon for f in scan.files()})
         self.assertTrue(any("link" in w.message for w in scan.warnings))
+
+
+class ForeverScannerTest(unittest.TestCase):
+    """WoW Forever (regional unique names): AceDB keys a character by "Name Surname" (or "Name"), with no realm,
+    and its folders are Account/<A>/<region number>/<Name-Surname>. Keys from before the switch ("Name - Realm")
+    stay readable and show as leftovers."""
+
+    def setUp(self):
+        from tests.fixtures import _write_lua, ace_lua
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name) / "wow"
+        acct = root / "_forever_" / "WTF" / "Account" / "ACCT1"
+        for name in ("Bursar-Dinwiddie", "Solo"):
+            (acct / "91" / name).mkdir(parents=True)
+        _write_lua(acct / "SavedVariables" / "Bazooka.lua", ace_lua(
+            'BazookaDB = {', '["profileKeys"] = {', '["Bursar Dinwiddie"] = "Default",', '["Solo"] = "Default",',
+            '["Bursar - CAMWOW AU1 Realm 2 PvP"] = "Default",', '},', '["profiles"] = {', '["Default"] = {', '},',
+            '},', '}'))
+        (root / "_forever_" / "WTF" / "Account" / "SavedVariables").mkdir()
+        self.forever = WowInstall(root).flavor("_forever_")
+
+    def test_surname_keys_are_acedb(self):
+        scan = scanner.scan_flavor(self.forever)
+        self.assertEqual([a.account for a in scan.accounts], ["ACCT1"])
+        self.assertEqual([db.sv_name for f in scan.files() for db in f.dbs], ["BazookaDB"])
+
+    def test_characters_and_leftovers(self):
+        acct = scanner.scan_flavor(self.forever).accounts[0]
+        self.assertEqual(sorted(acct.characters.values()), ["Bursar Dinwiddie", "Solo"])
+        self.assertFalse(acct.is_leftover("Bursar Dinwiddie"))
+        self.assertFalse(acct.is_leftover("solo"))
+        self.assertTrue(acct.is_leftover("Bursar - CAMWOW AU1 Realm 2 PvP"))
+
+
+class RealmKeyedLookalikeTest(unittest.TestCase):
+    """Bare names are character keys only in a regional-names flavor: a Retail profileKeys keyed by plain words is
+    still a look-alike."""
+
+    def test_bare_key_is_a_lookalike_outside_forever(self):
+        from wowtools.core.luasv import parse
+        from wowtools.tools.ace3_profile_manager.model import ace_descend, find_dbs
+        data = (b'X = {\n["profileKeys"] = {\n["Solo"] = "Default",\n},\n["profiles"] = {\n["Default"] = {\n},\n},\n}'
+                b'\n')
+        self.assertEqual(find_dbs(parse(data, ace_descend), data)[0], [])
+        self.assertEqual([db.sv_name for db in find_dbs(parse(data, ace_descend), data, regional_names=True)[0]],
+                         ["X"])
